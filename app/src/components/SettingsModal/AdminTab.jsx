@@ -5,11 +5,12 @@ import {
   getSpotifyClientId,
   removePlaylist,
   setAllPlaylistsSelected,
+  setPlaylistCheck,
   setPlaylistSelected,
   setSpotifyClientId,
   updatePlaylistName,
 } from '../../services/adminConfig.js'
-import { fetchPlaylistMeta } from '../../services/spotify.js'
+import { checkPlaylist, fetchPlaylistMeta } from '../../services/spotify.js'
 import './AdminTab.css'
 
 export default function AdminTab({ queue = {}, branding, spotify }) {
@@ -31,6 +32,8 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
   const [playlistUrl, setPlaylistUrl] = useState('')
   const [playlistError, setPlaylistError] = useState(null)
   const fetchedNameIds = useRef(new Set())
+  const checkedIds = useRef(new Set())
+  const checkChain = useRef(Promise.resolve())
 
   // Résout le titre des playlists dont le nom n'a pas encore été chargé depuis Spotify.
   useEffect(() => {
@@ -42,6 +45,19 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
       fetchPlaylistMeta(playlist.id)
         .then((meta) => setPlaylists(updatePlaylistName(playlist.id, meta.name)))
         .catch(() => {})
+    }
+  }, [playlists])
+
+  // Vérifie chaque playlist à l'ouverture de l'onglet et à l'ajout, une à la fois pour ménager
+  // l'API (limite de débit, rafraîchissements de token concurrents).
+  useEffect(() => {
+    for (const { id } of playlists) {
+      if (checkedIds.current.has(id)) continue
+      checkedIds.current.add(id)
+      checkChain.current = checkChain.current.then(async () => {
+        const result = await checkPlaylist(id)
+        if (result === 'ok' || result === 'broken') setPlaylists(setPlaylistCheck(id, result))
+      })
     }
   }, [playlists])
 
@@ -72,6 +88,7 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
   }
 
   function handleRemovePlaylist(id) {
+    checkedIds.current.delete(id)
     setPlaylists(removePlaylist(id))
   }
 
@@ -162,13 +179,20 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
               <input
                 type="checkbox"
                 className="cbt-admin-tab__checkbox"
-                checked={playlist.selected}
+                checked={playlist.selected && playlist.check !== 'broken'}
+                disabled={playlist.check === 'broken'}
                 onChange={(event) => setPlaylists(setPlaylistSelected(playlist.id, event.target.checked))}
                 aria-label={`Inclure ${playlist.name ?? playlist.id}`}
               />
               <div className="cbt-admin-tab__playlist-info">
                 <div className="cbt-admin-tab__playlist-primary">{playlist.name ?? playlist.id}</div>
                 <div className="cbt-admin-tab__playlist-url">{playlist.url}</div>
+                {playlist.check === 'broken' && (
+                  <div className="cbt-admin-tab__playlist-broken">
+                    <i className="bi bi-exclamation-triangle-fill" aria-hidden="true" /> Inaccessible via Spotify
+                  </div>
+                )}
+                {!playlist.check && <div className="cbt-admin-tab__playlist-unchecked">Pas encore vérifiée</div>}
               </div>
               <button
                 type="button"
@@ -183,7 +207,7 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
       </section>
 
       <div className="cbt-admin-tab__footer">
-        <Stat value={`${playlists.filter((playlist) => playlist.selected).length}/${playlists.length}`} label="Playlists" />
+        <Stat value={`${playlists.filter((playlist) => playlist.selected && playlist.check !== 'broken').length}/${playlists.length}`} label="Playlists" />
         {stats && <Stat value={stats.tracksLoaded} label="Morceaux chargés" />}
         {stats && <Stat value={stats.duplicatesRemoved} label="Doublons retirés" />}
         <button

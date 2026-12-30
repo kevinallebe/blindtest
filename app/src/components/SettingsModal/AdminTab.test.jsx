@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as spotifyService from '../../services/spotify.js'
 import AdminTab from './AdminTab.jsx'
 
 function buildBranding(overrides = {}) {
@@ -92,5 +93,52 @@ describe('AdminTab — playlist selection', () => {
 
     fireEvent.click(screen.getByText('Tout sélectionner'))
     expect(screen.getByLabelText('Inclure Zouk')).toBeChecked()
+  })
+})
+
+describe('AdminTab — broken playlists', () => {
+  function renderWithPlaylist(extra = {}) {
+    localStorage.setItem(
+      'cbt_playlists',
+      JSON.stringify([{ id: 'a', url: 'u', name: 'Zouk', selected: true, ...extra }]),
+    )
+    return render(<AdminTab branding={buildBranding()} />)
+  }
+
+  it('flags a broken playlist on open and blocks ticking it', async () => {
+    const check = vi.spyOn(spotifyService, 'checkPlaylist').mockResolvedValue('broken')
+    renderWithPlaylist()
+
+    expect(await screen.findByText('Inaccessible via Spotify')).toBeInTheDocument()
+    expect(screen.getByLabelText('Inclure Zouk')).toBeDisabled()
+    expect(screen.getByLabelText('Inclure Zouk')).not.toBeChecked()
+    expect(screen.getByText('0/1')).toBeInTheDocument()
+    check.mockRestore()
+  })
+
+  it('shows "not checked yet" and stays tickable when the check is inconclusive', async () => {
+    const check = vi.spyOn(spotifyService, 'checkPlaylist').mockResolvedValue('unknown')
+    renderWithPlaylist()
+
+    await vi.waitFor(() => expect(check).toHaveBeenCalledWith('a'))
+    expect(screen.getByText('Pas encore vérifiée')).toBeInTheDocument()
+    expect(screen.getByLabelText('Inclure Zouk')).toBeEnabled()
+    check.mockRestore()
+  })
+
+  it('checks a newly added playlist', async () => {
+    const check = vi.spyOn(spotifyService, 'checkPlaylist').mockResolvedValue('broken')
+    const meta = vi.spyOn(spotifyService, 'fetchPlaylistMeta').mockResolvedValue({ name: 'Editorial' })
+    render(<AdminTab branding={buildBranding()} />)
+
+    fireEvent.change(screen.getByPlaceholderText('Coller un lien de playlist Spotify…'), {
+      target: { value: 'https://open.spotify.com/playlist/5eSughP8saBliiTFVGnxEO' },
+    })
+    fireEvent.click(screen.getByText('Ajouter'))
+
+    expect(await screen.findByText('Inaccessible via Spotify')).toBeInTheDocument()
+    expect(check).toHaveBeenCalledWith('5eSughP8saBliiTFVGnxEO')
+    check.mockRestore()
+    meta.mockRestore()
   })
 })

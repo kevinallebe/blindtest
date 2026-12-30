@@ -31,6 +31,7 @@ describe('useQueue', () => {
     adminConfig.getPlaylists.mockReturnValue([
       { id: 'on', url: 'x', name: null, selected: true },
       { id: 'off', url: 'y', name: null, selected: false },
+      { id: 'broken', url: 'z', name: null, selected: true, check: 'broken' },
     ])
     getValidAccessToken.mockResolvedValue('token123')
     spotify.fetchTracksForPlaylists.mockResolvedValue({

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearToken, getValidAccessToken, refreshAccessToken } from '../spotifyToken.js'
-import { fetchMe, fetchTracksForPlaylists, mergeAndDedupeTracks, playTrack, SpotifyApiError } from './spotify.js'
+import { checkPlaylist, fetchMe, fetchTracksForPlaylists, mergeAndDedupeTracks, playTrack, SpotifyApiError } from './spotify.js'
 
 vi.mock('../spotifyToken.js')
 
@@ -203,5 +203,32 @@ describe('spotifyFetch (via fetchMe) — Epic 12 error handling', () => {
 
     const withReason = new SpotifyApiError('forbidden', 'nope', 403, 'PREMIUM_REQUIRED')
     expect(withReason.reason).toBe('PREMIUM_REQUIRED')
+  })
+})
+
+describe('checkPlaylist', () => {
+  function stubStatus(status) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status, ok: status < 300, json: async () => ({}) }))
+  }
+
+  it.each([
+    [200, 'ok'],
+    [403, 'broken'],
+    [404, 'broken'],
+    [429, 'unknown'],
+    [500, 'unknown'],
+  ])('maps a %i response to %s', async (status, expected) => {
+    stubStatus(status)
+    await expect(checkPlaylist('abc')).resolves.toBe(expected)
+  })
+
+  it('does not blame the playlist for a network error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
+    await expect(checkPlaylist('abc')).resolves.toBe('unknown')
+  })
+
+  it('does not blame the playlist when not connected', async () => {
+    getValidAccessToken.mockResolvedValue(null)
+    await expect(checkPlaylist('abc')).resolves.toBe('unknown')
   })
 })

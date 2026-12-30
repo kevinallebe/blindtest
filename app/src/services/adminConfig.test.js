@@ -8,6 +8,7 @@ import {
   setAllPlaylistsSelected,
   setBlindtestInitials,
   setBlindtestName,
+  setPlaylistCheck,
   setPlaylistSelected,
 } from './adminConfig.js'
 
@@ -113,5 +114,19 @@ describe('playlist selection', () => {
     expect(getPlaylists().map((p) => p.selected)).toEqual([true, true])
     setAllPlaylistsSelected(false)
     expect(getPlaylists().map((p) => p.selected)).toEqual([false, false])
+  })
+})
+
+describe('broken playlists', () => {
+  it('are skipped by "select all" and keep their selection once readable again', () => {
+    addPlaylist(VALID_URL_A)
+    addPlaylist(VALID_URL_B)
+    setPlaylistCheck('5eSughP8saBliiTFVGnxEO', 'broken')
+    setAllPlaylistsSelected(true)
+    expect(getPlaylists().map((p) => p.selected)).toEqual([false, true])
+
+    setPlaylistCheck('7pKfx3Bq9m1TzYh2LwNcXe', 'broken')
+    setPlaylistCheck('7pKfx3Bq9m1TzYh2LwNcXe', 'ok')
+    expect(getPlaylists()[1].selected).toBe(true)
   })
 })

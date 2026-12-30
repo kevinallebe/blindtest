@@ -75,7 +75,20 @@ export function setPlaylistSelected(id, selected) {
 }
 
 export function setAllPlaylistsSelected(selected) {
-  return persistPlaylists(getPlaylists().map((playlist) => ({ ...playlist, selected })))
+  // "Tout sélectionner" ignore les playlists inaccessibles.
+  return persistPlaylists(
+    getPlaylists().map((playlist) =>
+      selected && playlist.check === 'broken' ? playlist : { ...playlist, selected },
+    ),
+  )
+}
+
+// Résultat de la dernière vérification ('ok' ou 'broken'). `selected` n'est pas modifié : une
+// playlist redevenue accessible retrouve son état coché.
+export function setPlaylistCheck(id, check) {
+  return persistPlaylists(
+    getPlaylists().map((playlist) => (playlist.id === id ? { ...playlist, check } : playlist)),
+  )
 }
 
 export function updatePlaylistName(id, name) {

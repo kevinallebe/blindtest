@@ -41,7 +41,9 @@ export function useQueue() {
       return
     }
 
-    const selectedPlaylists = playlists.filter((playlist) => playlist.selected !== false)
+    const selectedPlaylists = playlists.filter(
+      (playlist) => playlist.selected !== false && playlist.check !== 'broken',
+    )
     if (selectedPlaylists.length === 0) {
       setStatus('error')
       setError('Aucune playlist sélectionnée — coche-en au moins une dans Réglages > Admin.')

@@ -102,6 +102,20 @@ export async function fetchPlaylistMeta(playlistId) {
   return response.json()
 }
 
+// Demande un seul morceau pour savoir si la playlist est lisible via l'API. 'unknown' = impossible à
+// dire (réseau, session, limite de débit...), à revérifier plus tard.
+export async function checkPlaylist(playlistId) {
+  try {
+    const response = await spotifyFetch(
+      `https://api.spotify.com/v1/playlists/${playlistId}/tracks?fields=${encodeURIComponent('items(track(uri))')}&limit=1`,
+    )
+    if (response.ok) return 'ok'
+    return response.status === 404 ? 'broken' : 'unknown'
+  } catch (err) {
+    return err.code === 'forbidden' ? 'broken' : 'unknown'
+  }
+}
+
 export async function fetchPlaylistTracks(playlistId) {
   const tracks = []
   let url = `https://api.spotify.com/v1/playlists/${playlistId}/tracks?fields=${encodeURIComponent(TRACK_FIELDS)}&limit=100`

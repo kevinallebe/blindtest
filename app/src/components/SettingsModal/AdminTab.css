@@ -172,6 +172,25 @@
   white-space: nowrap;
 }
 
+.cbt-admin-tab__playlist-broken,
+.cbt-admin-tab__playlist-unchecked {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.cbt-admin-tab__playlist-broken {
+  color: var(--color-accent-gold);
+}
+
+.cbt-admin-tab__playlist-unchecked {
+  color: var(--color-text-dim);
+}
+
+.cbt-admin-tab__checkbox:disabled {
+  cursor: not-allowed;
+}
+
 .cbt-admin-tab__btn-remove {
   border: none;
   background: transparent;
