@@ -34,6 +34,6 @@ Separate repo (`/Users/kevinallebe/Documents/Buzzer`, Express + Socket.IO), depl
 
 ## Specs and pitfalls
 
-- `SPEC.md` (app) and `SPEC_SCORES.md` (scores and teams) give the intent, but parts are outdated: the code is the reference. For example, reloading playlists no longer resets the party scoreboard.
+- `docs/SPEC.md` (app) and `docs/SPEC_SCORES.md` (scores and teams) give the intent, but parts are outdated: the code is the reference. For example, reloading playlists no longer resets the party scoreboard.
 - The app runs in `StrictMode`: keep state updater functions free of side effects like applying points (this once doubled scores).
 - In the play handler, `activateElement()` must be called before any `await`, or the browser blocks audio.
