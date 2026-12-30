@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import BuzzList from './components/BuzzList.jsx'
 import Header from './components/Header.jsx'
 import PlayerControls from './components/PlayerControls.jsx'
@@ -178,6 +178,14 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
   // Après une révélation, la lecture est en pause par défaut mais reste contrôlable : certains
   // groupes veulent continuer à écouter le morceau une fois la réponse annoncée.
   const [isRevealedPlaying, setIsRevealedPlaying] = useState(false)
+  // Démarrage du timer de manche : il n'a lieu qu'après confirmation de la lecture, et doit être
+  // annulé si la manche est mise en pause, révélée ou buzzée entre-temps.
+  const pendingStartRef = useRef({ cancelled: false })
+  const timerStartedRef = useRef(false)
+
+  function cancelTimerStart() {
+    pendingStartRef.current.cancelled = true
+  }
 
   const isRevealed = roundStage === 'revealed'
   const canPlayNext = !timer.isRunning && !isFinished
@@ -190,6 +198,7 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
   useEffect(() => {
     if (buzz.buzzes.length === 0 || roundStage !== 'playing') return
     pause()
+    cancelTimerStart()
     timer.stop()
     answerTimer.start()
     setIsAnswerTimerActive(true)
@@ -226,16 +235,28 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
     if (queueAuthRequired) reportAuthFailure()
   }, [queueAuthRequired, reportAuthFailure])
 
-  function waitForPlaybackState(predicate, { timeoutMs = 8000 } = {}) {
-    return new Promise((resolve, reject) => {
-      const timeoutId = setTimeout(() => reject(new Error('playback_state_timeout')), timeoutMs)
-      const unsubscribe = onPlaybackStateChanged((state) => {
-        if (predicate(state)) {
-          clearTimeout(timeoutId)
-          unsubscribe()
-          resolve(state)
-        }
+  // À appeler avant de demander la lecture, pour ne pas rater la confirmation du SDK.
+  function watchPlaybackState(predicate) {
+    let unsubscribe
+    const confirmed = new Promise((resolve) => {
+      unsubscribe = onPlaybackStateChanged((state) => {
+        if (predicate(state)) resolve(true)
       })
+    })
+    return { confirmed, unsubscribe }
+  }
+
+  function startRoundTimer() {
+    timerStartedRef.current = true
+    timer.start(() => {
+      // Mode automatique (Réglages > Jeu) : la réponse s'affiche directement à la fin du
+      // timer, sans attendre un clic sur "Révéler la réponse".
+      if (settings.revealMode === 'auto') {
+        handleReveal()
+      } else {
+        pause()
+        setRoundStage('paused')
+      }
     })
   }
 
@@ -246,6 +267,15 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
     activateElement()
     setPlaybackError(null)
     const trackToPlay = currentTrack
+
+    cancelTimerStart()
+    const pendingStart = { cancelled: false }
+    pendingStartRef.current = pendingStart
+    timerStartedRef.current = false
+    timer.reset()
+    const playback = watchPlaybackState(
+      (state) => state?.paused === false && state?.track_window?.current_track?.uri === trackToPlay.uri,
+    )
 
     try {
       await playTrack(deviceId, trackToPlay.uri)
@@ -260,30 +290,24 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
       answerTimer.stop()
       setIsAnswerTimerActive(false)
 
-      await waitForPlaybackState(
-        (state) => state?.paused === false && state?.track_window?.current_track?.uri === trackToPlay.uri,
-      )
-      setTimeout(() => {
-        timer.start(() => {
-          // Mode automatique (Réglages > Jeu) : la réponse s'affiche directement à la fin du
-          // timer, sans attendre un clic sur "Révéler la réponse".
-          if (settings.revealMode === 'auto') {
-            handleReveal()
-          } else {
-            pause()
-            setRoundStage('paused')
-          }
-        })
-      }, 1000)
-    } catch (err) {
-      // playback_state_timeout ne vient que de waitForPlaybackState, appelé après que playTrack()
-      // a déjà réussi (advance/startRound/resetRoundScores sont déjà passés à ce stade) — c'est
-      // juste la confirmation du SDK qui traîne, la musique joue réellement. Ne pas alerter les
-      // joueurs pour rien.
-      if (err.message === 'playback_state_timeout') {
-        console.warn('[GameScreen] playback state confirmation timed out (lecture probablement OK)', err)
+      // La musique joue déjà (playTrack a réussi) : sans confirmation au bout de 3s, on lance quand
+      // même le timer pour que la manche s'arrête.
+      const isConfirmed = await Promise.race([
+        playback.confirmed,
+        new Promise((resolve) => setTimeout(() => resolve(false), 3000)),
+      ])
+      playback.unsubscribe()
+      if (pendingStart.cancelled) return
+      if (!isConfirmed) {
+        console.warn('[GameScreen] playback state confirmation timed out, starting the timer anyway')
+        startRoundTimer()
         return
       }
+      setTimeout(() => {
+        if (!pendingStart.cancelled) startRoundTimer()
+      }, 1000)
+    } catch (err) {
+      playback.unsubscribe()
       console.error('[GameScreen] playTrack failed', err)
       // Epic 12 — distingue les cas plutôt qu'un message générique unique.
       if (err.code === 'reauth_required') {
@@ -309,10 +333,13 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
         // Le timer est peut-être déjà arrivé à 0 (fin naturelle) : dans ce cas on ne fait que
         // reprendre la lecture, sans relancer un compte à rebours déjà terminé (sinon onComplete
         // se redéclenche immédiatement au tick suivant).
-        if (timer.secondsLeft > 0) timer.resume()
+        // Mis en pause avant que le timer ne soit lancé : on le lance maintenant.
+        if (!timerStartedRef.current) startRoundTimer()
+        else if (timer.secondsLeft > 0) timer.resume()
         return 'playing'
       }
       if (current === 'playing') {
+        cancelTimerStart()
         timer.stop()
         return 'paused'
       }
@@ -321,6 +348,7 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
   }
 
   function handleReveal() {
+    cancelTimerStart()
     timer.stop()
     answerTimer.stop()
     setIsAnswerTimerActive(false)

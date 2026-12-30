@@ -32,6 +32,12 @@ export function useTimer(duration) {
 
   const stop = useCallback(() => setIsRunning(false), [])
 
+  // Arrête et remet le décompte à la durée complète, sans le lancer.
+  const reset = useCallback(() => {
+    setIsRunning(false)
+    setSecondsLeft(clamped)
+  }, [clamped])
+
   // Reprend le décompte là où il s'était arrêté (contrairement à start(), qui réinitialise).
   const resume = useCallback(() => setIsRunning(true), [])
 
@@ -60,6 +66,7 @@ export function useTimer(duration) {
     progress: clamped > 0 ? (clamped - secondsLeft) / clamped : 0,
     start,
     stop,
+    reset,
     resume,
   }
 }

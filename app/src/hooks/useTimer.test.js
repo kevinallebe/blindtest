@@ -110,6 +110,17 @@ describe('useTimer', () => {
     expect(onComplete).toHaveBeenCalledTimes(1)
   })
 
+  it('reset() stops the countdown and restores the full duration', () => {
+    const { result } = renderHook(() => useTimer(5))
+
+    act(() => result.current.start())
+    act(() => vi.advanceTimersByTime(2000))
+    act(() => result.current.reset())
+
+    expect(result.current.secondsLeft).toBe(5)
+    expect(result.current.isRunning).toBe(false)
+  })
+
   it('reports progress from 0 to 1 as the countdown proceeds', () => {
     const { result } = renderHook(() => useTimer(4))
 

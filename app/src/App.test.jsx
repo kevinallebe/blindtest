@@ -132,6 +132,81 @@ describe('GameScreen — playback/timer orchestration', () => {
     expect(screen.getByText('Pause')).toBeInTheDocument()
   })
 
+  describe('timer start', () => {
+    const playing = { paused: false, track_window: { current_track: { uri: trackA.uri } } }
+
+    function renderRound(spotifyPlayer) {
+      render(
+        <GameScreen
+          queue={buildQueue()}
+          spotifyPlayer={spotifyPlayer}
+          buzz={buildBuzz()}
+          settings={buildSettings()}
+          showToast={showToast}
+        />,
+      )
+    }
+
+    async function launch() {
+      await act(async () => {
+        fireEvent.click(screen.getByText('Nouvelle musique'))
+        await flushMicrotasks()
+      })
+    }
+
+    async function advance(ms) {
+      await act(async () => {
+        vi.advanceTimersByTime(ms)
+        await flushMicrotasks()
+      })
+    }
+
+    it('catches a confirmation sent before the play request resolves', async () => {
+      const holder = { current: null }
+      const spotifyPlayer = buildSpotifyPlayer(holder)
+      spotifyService.playTrack.mockImplementation(async () => holder.current(playing))
+      renderRound(spotifyPlayer)
+
+      await launch()
+      await advance(1000)
+      await advance(3000)
+
+      expect(spotifyPlayer.pause).toHaveBeenCalledTimes(1)
+    })
+
+    it('shows the full duration again on the next song', async () => {
+      const holder = { current: null }
+      renderRound(buildSpotifyPlayer(holder))
+      await launch()
+      await act(async () => {
+        holder.current(playing)
+        await flushMicrotasks()
+      })
+      await advance(1000)
+      await advance(1000)
+      fireEvent.click(screen.getByText('Révéler la réponse'))
+
+      await launch()
+
+      expect(document.querySelector('.cbt-timer__value')).toHaveTextContent('3 s')
+    })
+
+    it('does not start the timer if paused first, then starts it on resume', async () => {
+      const holder = { current: null }
+      const spotifyPlayer = buildSpotifyPlayer(holder)
+      renderRound(spotifyPlayer)
+      await launch()
+
+      fireEvent.click(screen.getByText('Pause'))
+      await advance(10000)
+      expect(spotifyPlayer.pause).not.toHaveBeenCalled()
+
+      fireEvent.click(screen.getByText('Continuer'))
+      await advance(3000)
+      expect(spotifyPlayer.pause).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('pauses the music automatically as soon as someone buzzes', async () => {
     const onStateChangeHolder = { current: null }
     const queue = buildQueue()
@@ -537,10 +612,13 @@ describe('GameScreen — playback/timer orchestration', () => {
       expect(queue.advance).toHaveBeenCalledTimes(1)
       expect(buzz.startRound).toHaveBeenCalledTimes(1)
 
+      // Sans confirmation, le timer (3s) démarre quand même au bout de 3s et arrête la musique.
       await act(async () => {
-        vi.advanceTimersByTime(8000)
+        vi.advanceTimersByTime(3000)
         await flushMicrotasks()
       })
+      act(() => vi.advanceTimersByTime(3000))
+      expect(spotifyPlayer.pause).toHaveBeenCalledTimes(1)
 
       expect(screen.queryByText(/La lecture a échoué/)).not.toBeInTheDocument()
       expect(showToast).not.toHaveBeenCalled()
