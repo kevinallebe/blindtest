@@ -5,8 +5,10 @@ import {
   getBlindtestName,
   getPlaylists,
   removePlaylist,
+  setAllPlaylistsSelected,
   setBlindtestInitials,
   setBlindtestName,
+  setPlaylistSelected,
 } from './adminConfig.js'
 
 const VALID_URL_A = 'https://open.spotify.com/playlist/5eSughP8saBliiTFVGnxEO?si=abc'
@@ -25,7 +27,7 @@ describe('getPlaylists', () => {
 describe('addPlaylist', () => {
   it('adds a playlist parsed from a Spotify link', () => {
     const result = addPlaylist(VALID_URL_A)
-    expect(result).toEqual([{ id: '5eSughP8saBliiTFVGnxEO', url: VALID_URL_A, name: null }])
+    expect(result).toEqual([{ id: '5eSughP8saBliiTFVGnxEO', url: VALID_URL_A, name: null, selected: false }])
     expect(getPlaylists()).toEqual(result)
   })
 
@@ -88,5 +90,28 @@ describe('removePlaylist', () => {
     addPlaylist(VALID_URL_A)
     const result = removePlaylist('doesNotExist12345678')
     expect(result).toHaveLength(1)
+  })
+})
+
+describe('playlist selection', () => {
+  it('treats playlists stored without a selection as selected', () => {
+    localStorage.setItem('cbt_playlists', JSON.stringify([{ id: 'a', url: 'u', name: null }]))
+    expect(getPlaylists()[0].selected).toBe(true)
+  })
+
+  it('persists the selection of a single playlist', () => {
+    addPlaylist(VALID_URL_A)
+    addPlaylist(VALID_URL_B)
+    setPlaylistSelected('5eSughP8saBliiTFVGnxEO', true)
+    expect(getPlaylists().map((p) => p.selected)).toEqual([true, false])
+  })
+
+  it('selects and deselects all playlists', () => {
+    addPlaylist(VALID_URL_A)
+    addPlaylist(VALID_URL_B)
+    setAllPlaylistsSelected(true)
+    expect(getPlaylists().map((p) => p.selected)).toEqual([true, true])
+    setAllPlaylistsSelected(false)
+    expect(getPlaylists().map((p) => p.selected)).toEqual([false, false])
   })
 })

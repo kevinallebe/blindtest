@@ -4,6 +4,8 @@ import {
   getPlaylists,
   getSpotifyClientId,
   removePlaylist,
+  setAllPlaylistsSelected,
+  setPlaylistSelected,
   setSpotifyClientId,
   updatePlaylistName,
 } from '../../services/adminConfig.js'
@@ -132,12 +134,38 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
         </form>
         {playlistError && <p className="cbt-admin-tab__error">{playlistError}</p>}
 
+        {playlists.length > 0 && (
+          <div className="cbt-admin-tab__selection">
+            <button
+              type="button"
+              className="cbt-admin-tab__btn-select"
+              onClick={() => setPlaylists(setAllPlaylistsSelected(true))}
+            >
+              Tout sélectionner
+            </button>
+            <button
+              type="button"
+              className="cbt-admin-tab__btn-select"
+              onClick={() => setPlaylists(setAllPlaylistsSelected(false))}
+            >
+              Tout désélectionner
+            </button>
+          </div>
+        )}
+
         <ul className="cbt-admin-tab__playlists">
           {playlists.length === 0 && (
             <li className="cbt-admin-tab__playlists-empty">Aucune playlist pour l'instant.</li>
           )}
           {playlists.map((playlist) => (
             <li key={playlist.id} className="cbt-admin-tab__playlist">
+              <input
+                type="checkbox"
+                className="cbt-admin-tab__checkbox"
+                checked={playlist.selected}
+                onChange={(event) => setPlaylists(setPlaylistSelected(playlist.id, event.target.checked))}
+                aria-label={`Inclure ${playlist.name ?? playlist.id}`}
+              />
               <div className="cbt-admin-tab__playlist-info">
                 <div className="cbt-admin-tab__playlist-primary">{playlist.name ?? playlist.id}</div>
                 <div className="cbt-admin-tab__playlist-url">{playlist.url}</div>

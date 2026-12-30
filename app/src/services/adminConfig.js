@@ -41,7 +41,10 @@ export function getPlaylists() {
   if (!raw) return []
   try {
     const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
+    // Les playlists enregistrées avant la sélection n'ont pas de champ `selected` : elles restent cochées.
+    return Array.isArray(parsed)
+      ? parsed.map((playlist) => ({ ...playlist, selected: playlist.selected !== false }))
+      : []
   } catch {
     return []
   }
@@ -58,11 +61,21 @@ export function addPlaylist(url) {
   if (current.some((playlist) => playlist.id === id)) {
     throw new Error('Cette playlist est déjà dans la liste.')
   }
-  return persistPlaylists([...current, { id, url: url.trim(), name: null }])
+  return persistPlaylists([...current, { id, url: url.trim(), name: null, selected: false }])
 }
 
 export function removePlaylist(id) {
   return persistPlaylists(getPlaylists().filter((playlist) => playlist.id !== id))
+}
+
+export function setPlaylistSelected(id, selected) {
+  return persistPlaylists(
+    getPlaylists().map((playlist) => (playlist.id === id ? { ...playlist, selected } : playlist)),
+  )
+}
+
+export function setAllPlaylistsSelected(selected) {
+  return persistPlaylists(getPlaylists().map((playlist) => ({ ...playlist, selected })))
 }
 
 export function updatePlaylistName(id, name) {

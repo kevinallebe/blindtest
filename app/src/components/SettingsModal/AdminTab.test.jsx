@@ -57,3 +57,32 @@ describe('AdminTab — Spotify reconnection (Epic 12)', () => {
     expect(screen.getByText('Reconnecte-toi.')).toBeInTheDocument()
   })
 })
+
+describe('AdminTab — playlist selection', () => {
+  const URL_A = 'https://open.spotify.com/playlist/5eSughP8saBliiTFVGnxEO'
+
+  function renderWithOnePlaylist() {
+    localStorage.setItem('cbt_playlists', JSON.stringify([{ id: 'a', url: URL_A, name: 'Zouk' }]))
+    return render(<AdminTab branding={buildBranding()} />)
+  }
+
+  it('keeps an unticked playlist unticked after remounting', () => {
+    const { unmount } = renderWithOnePlaylist()
+
+    fireEvent.click(screen.getByLabelText('Inclure Zouk'))
+    unmount()
+    render(<AdminTab branding={buildBranding()} />)
+
+    expect(screen.getByLabelText('Inclure Zouk')).not.toBeChecked()
+  })
+
+  it('selects and deselects all', () => {
+    renderWithOnePlaylist()
+
+    fireEvent.click(screen.getByText('Tout désélectionner'))
+    expect(screen.getByLabelText('Inclure Zouk')).not.toBeChecked()
+
+    fireEvent.click(screen.getByText('Tout sélectionner'))
+    expect(screen.getByLabelText('Inclure Zouk')).toBeChecked()
+  })
+})

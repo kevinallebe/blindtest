@@ -120,7 +120,41 @@
 }
 
 .cbt-admin-tab__playlist-info {
+  flex: 1;
   min-width: 0;
+}
+
+.cbt-admin-tab__checkbox {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--color-accent-teal);
+  cursor: pointer;
+}
+
+.cbt-admin-tab__selection {
+  display: flex;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.cbt-admin-tab__selection + .cbt-admin-tab__playlists {
+  margin-top: 10px;
+}
+
+.cbt-admin-tab__btn-select {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cbt-admin-tab__btn-select:hover {
+  color: var(--color-text);
 }
 
 .cbt-admin-tab__playlist-primary {
