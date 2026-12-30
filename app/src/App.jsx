@@ -30,6 +30,9 @@ const NOOP_SCORES = {
   registerPlayers: () => {},
 }
 
+// Au-delà, le problème ne vient probablement plus des morceaux : on arrête de les passer.
+const MAX_CONSECUTIVE_SKIPS = 3
+
 // Ignore les raccourcis clavier quand l'animateur est en train de saisir du texte (ex. un ID de
 // playlist dans Réglages > Admin), sans quoi "Entrée"/"R"/"B" interféreraient avec la saisie.
 function isTypingTarget(target) {
@@ -186,6 +189,9 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
   function cancelTimerStart() {
     pendingStartRef.current.cancelled = true
   }
+  // Morceaux refusés d'affilée par Spotify ; incrémenter skipRequest lance le morceau suivant.
+  const unplayableCountRef = useRef(0)
+  const [skipRequest, setSkipRequest] = useState(0)
 
   const isRevealed = roundStage === 'revealed'
   const canPlayNext = !timer.isRunning && !isFinished
@@ -260,8 +266,9 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
     })
   }
 
-  async function handlePlayNext() {
+  async function handlePlayNext(options) {
     if (!currentTrack || !deviceId) return
+    if (!options?.isAutoSkip) unplayableCountRef.current = 0
     // Doit rester synchrone, avant tout `await`, pour compter comme le geste utilisateur qui
     // débloque l'audio du SDK (voir le commentaire sur activateElement dans useSpotifyPlayer.js).
     activateElement()
@@ -279,6 +286,7 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
 
     try {
       await playTrack(deviceId, trackToPlay.uri)
+      unplayableCountRef.current = 0
       setActiveTrack(trackToPlay)
       advance()
       setRoundStage('playing')
@@ -310,7 +318,17 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
       playback.unsubscribe()
       console.error('[GameScreen] playTrack failed', err)
       // Epic 12 — distingue les cas plutôt qu'un message générique unique.
-      if (err.code === 'reauth_required') {
+      if (err.code === 'forbidden' && err.message.includes('Restriction violated')) {
+        // Morceau illisible : on le compte comme joué pour ne plus le retirer au sort.
+        advance()
+        unplayableCountRef.current += 1
+        if (unplayableCountRef.current >= MAX_CONSECUTIVE_SKIPS) {
+          setPlaybackError(err.message)
+        } else {
+          showToast('Morceau illisible, passage au suivant')
+          setSkipRequest((count) => count + 1)
+        }
+      } else if (err.code === 'reauth_required') {
         reportAuthFailure()
       } else if (err.code === 'network_error') {
         showToast('Erreur réseau — vérifie ta connexion internet et réessaie.')
@@ -325,6 +343,15 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
       }
     }
   }
+
+  // Passe par un effet pour que handlePlayNext voie le nouveau currentTrack, après advance().
+  useEffect(() => {
+    if (skipRequest === 0) return
+    // Plus rien à jouer : retour à l'écran "Tous les morceaux ont été joués".
+    if (!currentTrack) setRoundStage('idle')
+    else handlePlayNext({ isAutoSkip: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skipRequest])
 
   function handleTogglePause() {
     togglePlay()

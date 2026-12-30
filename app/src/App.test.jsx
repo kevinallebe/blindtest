@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameScreen } from './App.jsx'
 import * as spotifyService from './services/spotify.js'
@@ -130,6 +131,71 @@ describe('GameScreen — playback/timer orchestration', () => {
     act(() => vi.advanceTimersByTime(5000))
     expect(spotifyPlayer.pause).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Pause')).toBeInTheDocument()
+  })
+
+  describe('unplayable songs', () => {
+    const tracks = ['a', 'b', 'c', 'd'].map((id) => ({ ...trackA, uri: `spotify:track:${id}` }))
+    const restriction = Object.assign(new Error('Player command failed: Restriction violated'), { code: 'forbidden' })
+    const played = () => spotifyService.playTrack.mock.calls.map(([, uri]) => uri.slice(-1))
+
+    function Round() {
+      const [index, setIndex] = useState(0)
+      const queue = buildQueue({
+        queue: tracks,
+        currentTrack: tracks[index] ?? null,
+        currentIndex: index,
+        isFinished: index >= tracks.length,
+        advance: () => setIndex((i) => i + 1),
+      })
+      return (
+        <GameScreen
+          queue={queue}
+          spotifyPlayer={buildSpotifyPlayer({ current: null })}
+          buzz={buildBuzz()}
+          settings={buildSettings()}
+          showToast={showToast}
+        />
+      )
+    }
+
+    async function clickNext() {
+      await act(async () => {
+        fireEvent.click(screen.getByText('Nouvelle musique'))
+        for (let i = 0; i < 5; i += 1) await flushMicrotasks()
+      })
+    }
+
+    it('moves on to the next song', async () => {
+      spotifyService.playTrack.mockRejectedValueOnce(restriction)
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      render(<Round />)
+
+      await clickNext()
+
+      expect(played()).toEqual(['a', 'b'])
+      expect(showToast).toHaveBeenCalledWith('Morceau illisible, passage au suivant')
+    })
+
+    it('stops after 3 failures in a row and shows the error', async () => {
+      spotifyService.playTrack.mockRejectedValue(restriction)
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      render(<Round />)
+
+      await clickNext()
+
+      expect(played()).toEqual(['a', 'b', 'c'])
+      expect(screen.getByText(/Restriction violated/)).toBeInTheDocument()
+    })
+
+    it('does not skip on other errors', async () => {
+      spotifyService.playTrack.mockRejectedValue(Object.assign(new Error('offline'), { code: 'network_error' }))
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      render(<Round />)
+
+      await clickNext()
+
+      expect(played()).toEqual(['a'])
+    })
   })
 
   describe('timer start', () => {
