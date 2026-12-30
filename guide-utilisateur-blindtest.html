@@ -591,7 +591,7 @@
 
         <li><span><strong class="step-label">Renseigne-le dans l'app, puis connecte-toi</strong> retourne sur l'écran animateur, ouvre <strong>Réglages → Admin</strong>, colle le Client ID dans le champ dédié et clique sur Enregistrer. Reviens à l'écran principal et clique sur <strong>Se connecter à Spotify</strong>.</span></li>
 
-        <li><span><strong class="step-label">Ajoute tes playlists</strong> sur Spotify, ouvre une playlist → <strong>Partager → Copier le lien</strong>. Colle ce lien dans <strong>Réglages → Admin → Playlists</strong> et clique sur Ajouter — répète pour chaque playlist, puis clique sur <strong>Charger les playlists</strong>.</span></li>
+        <li><span><strong class="step-label">Ajoute tes playlists</strong> sur Spotify, ouvre une playlist → <strong>Partager → Copier le lien</strong>. Colle ce lien dans <strong>Réglages → Admin → Playlists</strong> et clique sur Ajouter — répète pour chaque playlist. <strong>Coche celles que tu veux jouer</strong> (les nouvelles sont décochées), puis clique sur <strong>Charger les playlists</strong>.</span></li>
       </ol>
 
       <div class="callout">
@@ -634,8 +634,8 @@
       <ol class="steps">
         <li><span><strong class="step-label">Ouvre l'écran animateur</strong> sur l'ordinateur relié à l'enceinte.</span></li>
         <li><span><strong class="step-label">Connecte-toi à Spotify</strong> et autorise l'accès depuis le compte Premium qui diffusera le son.</span></li>
-        <li><span><strong class="step-label">Ouvre Réglages → Admin</strong>, vérifie le Client ID et colle les playlists de la soirée.</span></li>
-        <li><span><strong class="step-label">Charge les playlists</strong> — l'appli fusionne le tout, retire les doublons et mélange l'ordre.</span></li>
+        <li><span><strong class="step-label">Ouvre Réglages → Admin</strong>, vérifie le Client ID, colle les playlists de la soirée et coche celles à jouer.</span></li>
+        <li><span><strong class="step-label">Charge les playlists</strong> — l'appli fusionne les playlists cochées, retire les doublons et mélange l'ordre.</span></li>
         <li><span><strong class="step-label">Invite les joueurs</strong> — le QR code affiché les envoie directement sur l'app Buzzer.</span></li>
         <li><span><strong class="step-label">Lance la première manche</strong> et enchaîne les extraits jusqu'à la fin de la queue.</span></li>
       </ol>
@@ -686,9 +686,21 @@
         Pour les <strong>playlists</strong>, colle un lien Spotify dans le champ dédié puis clique sur
         <span class="btn-chip btn-chip--neutral" style="margin: 0 4px;">Ajouter</span>. Chaque playlist ajoutée
         affiche son nom (résolu automatiquement) et peut être retirée individuellement. En bas de l'onglet, un
-        compteur récapitule playlists / morceaux chargés / doublons retirés, à côté du bouton
+        compteur récapitule playlists cochées sur le total / morceaux chargés / doublons retirés, à côté du bouton
         <span class="btn-chip btn-chip--neutral" style="margin: 0 4px;">Recharger les playlists</span> —
         utile en cours de soirée si tu ajoutes une nouvelle playlist ou si tu veux repartir sur un ordre mélangé.
+      </p>
+      <p>
+        <strong>Seules les playlists cochées sont jouées</strong>, ce qui permet d'en préparer beaucoup à l'avance et
+        de choisir le jour J. Une playlist nouvellement ajoutée est décochée. Les liens
+        <strong>Tout sélectionner</strong> et <strong>Tout désélectionner</strong> évitent de cocher une à une, et ton
+        choix est mémorisé. Un changement de sélection ne s'applique qu'après avoir rechargé les playlists.
+      </p>
+      <p>
+        Chaque playlist est vérifiée à son ajout et à chaque ouverture de l'onglet. La mention
+        <strong>« Inaccessible via Spotify »</strong> signale une playlist qui ne peut pas être cochée.
+        <strong>« Pas encore vérifiée »</strong> signifie que la vérification n'a pas encore abouti (connexion Spotify
+        ou réseau) ; la playlist reste cochable.
       </p>
 
       <div class="callout">
@@ -867,7 +879,8 @@
             <tr><td>« Ce compte Spotify n'est pas Premium »</td><td>Le compte connecté doit être Premium — le lecteur refuse les comptes gratuits.</td></tr>
             <tr><td>« Aucun appareil Spotify actif »</td><td>Réessaie dans quelques secondes ; vérifie qu'un appareil Spotify (l'écran animateur lui-même compte comme tel) est bien actif.</td></tr>
             <tr><td>Erreur 403 en pleine soirée (« autorisations nécessaires… »)</td><td>Utilise <strong>Se reconnecter à Spotify</strong> dans Réglages → Admin — ça ne touche pas à la partie en cours. Si ça persiste, vérifie que ton application est ajoutée aux <em>Users</em> du Spotify Developer Dashboard (obligatoire tant que l'app est en mode développement).</td></tr>
-            <tr><td>Playlists qui ne se chargent pas</td><td>Playlist éditoriale Spotify (Discover Weekly, RapCaviar…) — utilise une playlist que tu as créée ou suivie toi-même.</td></tr>
+            <tr><td>« Aucune playlist sélectionnée »</td><td>Coche au moins une playlist dans Réglages → Admin, puis relance le chargement.</td></tr>
+            <tr><td>Playlists qui ne se chargent pas, ou marquées « Inaccessible via Spotify »</td><td>Playlist éditoriale Spotify (Discover Weekly, RapCaviar…) — utilise une playlist que tu as créée ou suivie toi-même.</td></tr>
             <tr><td>« Playlists chargées : 0 » alors qu'elles sont bien listées</td><td>Le chargement a échoué (souvent un 403 Spotify) — reconnecte-toi puis clique à nouveau sur <strong>Recharger les playlists</strong> : les morceaux déjà joués ne seront jamais rejoués, et la partie en cours n'est pas affectée par la tentative.</td></tr>
             <tr><td>Pastille « Buzzer » restée grise</td><td>Le serveur de l'app Buzzer est hors ligne ou injoignable — c'est la première chose à vérifier avant d'inviter les joueurs.</td></tr>
             <tr><td>Un joueur ne peut plus buzzer</td><td>Il a déjà buzzé sur cette manche — il pourra à nouveau buzzer dès la manche suivante.</td></tr>
