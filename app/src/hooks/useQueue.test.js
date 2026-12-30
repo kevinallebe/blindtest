@@ -27,6 +27,41 @@ describe('useQueue', () => {
     expect(result.current.error).toMatch(/Aucune playlist/)
   })
 
+  it('loads only the selected playlists', async () => {
+    adminConfig.getPlaylists.mockReturnValue([
+      { id: 'on', url: 'x', name: null, selected: true },
+      { id: 'off', url: 'y', name: null, selected: false },
+    ])
+    getValidAccessToken.mockResolvedValue('token123')
+    spotify.fetchTracksForPlaylists.mockResolvedValue({
+      tracks: [{ uri: 'a' }],
+      totalLoaded: 1,
+      duplicatesRemoved: 0,
+      failedPlaylistIds: [],
+    })
+
+    const { result } = renderHook(() => useQueue())
+    await act(async () => {
+      await result.current.loadQueue()
+    })
+
+    expect(spotify.fetchTracksForPlaylists).toHaveBeenCalledWith(['on'])
+    expect(result.current.stats.playlistCount).toBe(1)
+  })
+
+  it('errors without fetching when no playlist is selected', async () => {
+    adminConfig.getPlaylists.mockReturnValue([{ id: 'off', url: 'y', name: null, selected: false }])
+
+    const { result } = renderHook(() => useQueue())
+    await act(async () => {
+      await result.current.loadQueue()
+    })
+
+    expect(result.current.status).toBe('error')
+    expect(result.current.error).toMatch(/Aucune playlist sélectionnée/)
+    expect(spotify.fetchTracksForPlaylists).not.toHaveBeenCalled()
+  })
+
   it('errors when not connected to Spotify', async () => {
     adminConfig.getPlaylists.mockReturnValue([{ id: 'abc', url: 'x', name: null }])
     getValidAccessToken.mockResolvedValue(null)

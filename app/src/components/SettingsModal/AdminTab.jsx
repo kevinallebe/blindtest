@@ -183,7 +183,7 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
       </section>
 
       <div className="cbt-admin-tab__footer">
-        <Stat value={playlists.length} label="Playlists" />
+        <Stat value={`${playlists.filter((playlist) => playlist.selected).length}/${playlists.length}`} label="Playlists" />
         {stats && <Stat value={stats.tracksLoaded} label="Morceaux chargés" />}
         {stats && <Stat value={stats.duplicatesRemoved} label="Doublons retirés" />}
         <button

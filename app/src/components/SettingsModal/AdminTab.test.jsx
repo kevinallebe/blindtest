@@ -76,6 +76,14 @@ describe('AdminTab — playlist selection', () => {
     expect(screen.getByLabelText('Inclure Zouk')).not.toBeChecked()
   })
 
+  it('shows the selected playlists out of the total', () => {
+    renderWithOnePlaylist()
+    expect(screen.getByText('1/1')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText('Inclure Zouk'))
+    expect(screen.getByText('0/1')).toBeInTheDocument()
+  })
+
   it('selects and deselects all', () => {
     renderWithOnePlaylist()
 

@@ -41,6 +41,13 @@ export function useQueue() {
       return
     }
 
+    const selectedPlaylists = playlists.filter((playlist) => playlist.selected !== false)
+    if (selectedPlaylists.length === 0) {
+      setStatus('error')
+      setError('Aucune playlist sélectionnée — coche-en au moins une dans Réglages > Admin.')
+      return
+    }
+
     const token = await getValidAccessToken()
     if (!token) {
       setStatus('error')
@@ -50,7 +57,7 @@ export function useQueue() {
 
     try {
       const { tracks, duplicatesRemoved, failedPlaylistIds } = await fetchTracksForPlaylists(
-        playlists.map((playlist) => playlist.id),
+        selectedPlaylists.map((playlist) => playlist.id),
       )
 
       if (tracks.length === 0) {
@@ -82,7 +89,7 @@ export function useQueue() {
       setQueue(shuffled)
       setCurrentIndex(0)
       setStats({
-        playlistCount: playlists.length,
+        playlistCount: selectedPlaylists.length,
         tracksLoaded: unplayedTracks.length,
         duplicatesRemoved,
         failedPlaylistIds,
