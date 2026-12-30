@@ -68,6 +68,16 @@ describe('useBuzzSocket', () => {
     expect(fakeSocket.emit).toHaveBeenCalledWith('startRound')
   })
 
+  it('lockBuzz() emits the lockBuzz event', () => {
+    const fakeSocket = createFakeSocket()
+    getSocket.mockReturnValue(fakeSocket)
+
+    const { result } = renderHook(() => useBuzzSocket())
+    result.current.lockBuzz()
+
+    expect(fakeSocket.emit).toHaveBeenCalledWith('lockBuzz')
+  })
+
   it('startJoin() emits the startJoin event', () => {
     const fakeSocket = createFakeSocket()
     getSocket.mockReturnValue(fakeSocket)

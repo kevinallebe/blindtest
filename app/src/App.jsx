@@ -325,6 +325,7 @@ export function GameScreen({ queue, spotifyPlayer, buzz, settings, scores = NOOP
     answerTimer.stop()
     setIsAnswerTimerActive(false)
     pause()
+    buzz.lockBuzz()
     setIsRevealedPlaying(false)
     setRoundStage('revealed')
   }

@@ -45,10 +45,15 @@ export function useBuzzSocket() {
     socketRef.current?.emit('startRound')
   }, [])
 
+  // Réponse révélée : le serveur ignore les buzz jusqu'au prochain startRound.
+  const lockBuzz = useCallback(() => {
+    socketRef.current?.emit('lockBuzz')
+  }, [])
+
   // US-16.1 — bascule tous les clients Buzzer connectés en mode inscription.
   const startJoin = useCallback(() => {
     socketRef.current?.emit('startJoin')
   }, [])
 
-  return { connected, buzzes, joinedList, mode, startRound, startJoin }
+  return { connected, buzzes, joinedList, mode, startRound, lockBuzz, startJoin }
 }

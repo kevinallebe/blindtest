@@ -45,6 +45,7 @@ function buildBuzz(overrides = {}) {
     joinedList: [],
     mode: 'round',
     startRound: vi.fn(),
+    lockBuzz: vi.fn(),
     startJoin: vi.fn(),
     ...overrides,
   }
@@ -304,6 +305,7 @@ describe('GameScreen — playback/timer orchestration', () => {
     fireEvent.click(screen.getByText('Révéler la réponse'))
 
     expect(spotifyPlayer.pause).toHaveBeenCalled()
+    expect(buzz.lockBuzz).toHaveBeenCalledTimes(1)
     expect(screen.getByText('X — A')).toBeInTheDocument()
     expect(screen.getByText('Album : Alb A')).toBeInTheDocument()
     expect(screen.queryByText(/Temps restant/)).not.toBeInTheDocument()
@@ -352,8 +354,10 @@ describe('GameScreen — playback/timer orchestration', () => {
     act(() => vi.advanceTimersByTime(1000))
 
     // Le timer de 3s se termine tout seul : la réponse doit s'afficher sans clic sur "Révéler"
+    expect(buzz.lockBuzz).not.toHaveBeenCalled()
     act(() => vi.advanceTimersByTime(3000))
 
+    expect(buzz.lockBuzz).toHaveBeenCalled()
     expect(screen.getByText('X — A')).toBeInTheDocument()
     expect(screen.queryByText('Révéler la réponse')).not.toBeInTheDocument()
   })
