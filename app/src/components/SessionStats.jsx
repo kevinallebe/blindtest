@@ -13,7 +13,7 @@ export default function SessionStats({ stats, totalTracks, currentIndex, setting
     <div className="cbt-session-stats">
       <div>
         <div className="cbt-session-stats__progress-header">
-          <span>Progression de la manche</span>
+          <span>Progression de la partie</span>
           <span className="cbt-session-stats__progress-value">
             Manche {roundNumber} / {totalTracks}
           </span>
