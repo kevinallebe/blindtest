@@ -96,3 +96,29 @@
   color: var(--color-text-muted);
   margin-top: 6px;
 }
+
+.cbt-qr-overlay__tabs {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px;
+  border-radius: 999px;
+  background: oklch(0.22 0.02 240 / 0.6);
+}
+
+.cbt-qr-overlay__tab {
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 16px;
+  padding: 10px 28px;
+  cursor: pointer;
+}
+
+.cbt-qr-overlay__tab[aria-selected='true'] {
+  background: var(--color-accent-teal);
+  color: var(--color-bg-base);
+}

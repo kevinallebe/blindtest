@@ -158,3 +158,16 @@ describe('AdminTab — new party', () => {
     confirm.mockRestore()
   })
 })
+
+describe('AdminTab — guest Wi-Fi', () => {
+  it('saves the network name and password', () => {
+    render(<AdminTab branding={buildBranding()} />)
+
+    fireEvent.change(screen.getByPlaceholderText('Nom du réseau'), { target: { value: 'Maison' } })
+    fireEvent.change(screen.getByPlaceholderText('Mot de passe'), { target: { value: 'secret' } })
+    fireEvent.submit(screen.getByPlaceholderText('Nom du réseau').closest('form'))
+
+    expect(localStorage.getItem('cbt_wifi_ssid')).toBe('Maison')
+    expect(localStorage.getItem('cbt_wifi_password')).toBe('secret')
+  })
+})

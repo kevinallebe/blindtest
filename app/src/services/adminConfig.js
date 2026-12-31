@@ -3,6 +3,8 @@ import { extractPlaylistId } from '../utils/spotifyPlaylistParser.js'
 const CLIENT_ID_KEY = 'cbt_spotify_client_id'
 const PLAYLISTS_KEY = 'cbt_playlists'
 const BLINDTEST_NAME_KEY = 'cbt_blindtest_name'
+const WIFI_SSID_KEY = 'cbt_wifi_ssid'
+const WIFI_PASSWORD_KEY = 'cbt_wifi_password'
 const BLINDTEST_INITIALS_KEY = 'cbt_blindtest_initials'
 const DEFAULT_BLINDTEST_NAME = 'Blindtest'
 const DEFAULT_BLINDTEST_INITIALS = 'BT'
@@ -34,6 +36,19 @@ export function getBlindtestInitials() {
 
 export function setBlindtestInitials(initials) {
   localStorage.setItem(BLINDTEST_INITIALS_KEY, initials.trim().toUpperCase().slice(0, MAX_INITIALS_LENGTH))
+}
+
+// Wi-Fi des invités : gardé uniquement dans ce navigateur, jamais dans le code ni le build.
+export function getWifi() {
+  return {
+    ssid: localStorage.getItem(WIFI_SSID_KEY) ?? '',
+    password: localStorage.getItem(WIFI_PASSWORD_KEY) ?? '',
+  }
+}
+
+export function setWifi({ ssid, password }) {
+  localStorage.setItem(WIFI_SSID_KEY, ssid)
+  localStorage.setItem(WIFI_PASSWORD_KEY, password)
 }
 
 export function getPlaylists() {

@@ -3,11 +3,13 @@ import {
   addPlaylist,
   getPlaylists,
   getSpotifyClientId,
+  getWifi,
   removePlaylist,
   setAllPlaylistsSelected,
   setPlaylistCheck,
   setPlaylistSelected,
   setSpotifyClientId,
+  setWifi,
   updatePlaylistName,
 } from '../../services/adminConfig.js'
 import { checkPlaylist, fetchPlaylistMeta } from '../../services/spotify.js'
@@ -27,6 +29,9 @@ export default function AdminTab({ queue = {}, branding, spotify, onNewParty }) 
   const [nameDraft, setNameDraft] = useState(() => branding.name)
   const [initialsDraft, setInitialsDraft] = useState(() => branding.initials)
   const [savedBranding, setSavedBranding] = useState(false)
+
+  const [wifiDraft, setWifiDraft] = useState(() => getWifi())
+  const [savedWifi, setSavedWifi] = useState(false)
 
   const [playlists, setPlaylists] = useState(() => getPlaylists())
   const [playlistUrl, setPlaylistUrl] = useState('')
@@ -74,6 +79,13 @@ export default function AdminTab({ queue = {}, branding, spotify, onNewParty }) 
     setInitialsDraft(branding.setInitials(initialsDraft))
     setSavedBranding(true)
     setTimeout(() => setSavedBranding(false), 2000)
+  }
+
+  function handleSaveWifi(event) {
+    event.preventDefault()
+    setWifi(wifiDraft)
+    setSavedWifi(true)
+    setTimeout(() => setSavedWifi(false), 2000)
   }
 
   function handleAddPlaylist(event) {
@@ -144,6 +156,33 @@ export default function AdminTab({ queue = {}, branding, spotify, onNewParty }) 
           </button>
         </form>
         <p className="cbt-admin-tab__hint">Utilisé au prochain lancement de la connexion Spotify.</p>
+      </section>
+
+      <section>
+        <h3 className="cbt-admin-tab__label">Wi-Fi des invités</h3>
+        <form className="cbt-admin-tab__row" onSubmit={handleSaveWifi}>
+          <input
+            className="cbt-admin-tab__input"
+            value={wifiDraft.ssid}
+            onChange={(event) => setWifiDraft({ ...wifiDraft, ssid: event.target.value })}
+            placeholder="Nom du réseau"
+            spellCheck={false}
+          />
+          <input
+            type="password"
+            className="cbt-admin-tab__input"
+            value={wifiDraft.password}
+            onChange={(event) => setWifiDraft({ ...wifiDraft, password: event.target.value })}
+            placeholder="Mot de passe"
+            autoComplete="new-password"
+          />
+          <button type="submit" className="cbt-btn cbt-admin-tab__btn-save">
+            {savedWifi ? 'Enregistré ✓' : 'Enregistrer'}
+          </button>
+        </form>
+        <p className="cbt-admin-tab__hint">
+          Affiché en QR code sur l'écran d'invitation. Laisse le nom vide pour masquer l'onglet Wi-Fi.
+        </p>
       </section>
 
       <section>
