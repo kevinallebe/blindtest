@@ -65,6 +65,14 @@ function App() {
     },
   }
 
+  // "Nouvelle partie" (Réglages > Admin) : scores de la partie, morceaux joués et file repartent de
+  // zéro. Le scoreboard Général n'est pas touché.
+  function handleNewParty() {
+    scores.resetParty()
+    scores.resetRoundScores()
+    queue.startNewParty()
+  }
+
   return (
     <>
       <Header
@@ -98,6 +106,7 @@ function App() {
           settings={settings}
           branding={branding}
           spotify={spotifyPlayer}
+          onNewParty={handleNewParty}
         />
       )}
       {showScores && <ScoreBoardModal onClose={() => setShowScores(false)} scores={scoresForModal} buzz={buzz} />}

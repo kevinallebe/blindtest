@@ -298,6 +298,39 @@ describe('useQueue', () => {
       expect(localStorage.getItem('cbt_played_track_uris')).toBeNull()
     })
 
+    it('startNewParty() forgets played tracks and reloads them all', async () => {
+      localStorage.setItem('cbt_played_track_uris', JSON.stringify(['a']))
+      adminConfig.getPlaylists.mockReturnValue([{ id: 'abc', url: 'x', name: null }])
+      getValidAccessToken.mockResolvedValue('token123')
+      spotify.fetchTracksForPlaylists.mockResolvedValue({
+        tracks: [{ uri: 'a' }, { uri: 'b' }],
+        totalLoaded: 2,
+        duplicatesRemoved: 0,
+        failedPlaylistIds: [],
+      })
+
+      const { result } = renderHook(() => useQueue())
+      await act(async () => {
+        await result.current.startNewParty()
+      })
+
+      expect(result.current.queue).toHaveLength(2)
+      expect(result.current.playedCount).toBe(0)
+    })
+
+    it('startNewParty() leaves no stale queue when the reload fails', async () => {
+      localStorage.setItem('cbt_played_queue', JSON.stringify([{ uri: 'a' }]))
+      adminConfig.getPlaylists.mockReturnValue([])
+
+      const { result } = renderHook(() => useQueue())
+      await act(async () => {
+        await result.current.startNewParty()
+      })
+
+      expect(result.current.queue).toEqual([])
+      expect(result.current.status).toBe('error')
+    })
+
     it('hydrates playedCount from localStorage on mount', () => {
       localStorage.setItem('cbt_played_track_uris', JSON.stringify(['a', 'b', 'c']))
       const { result } = renderHook(() => useQueue())

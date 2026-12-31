@@ -13,7 +13,7 @@ import {
 import { checkPlaylist, fetchPlaylistMeta } from '../../services/spotify.js'
 import './AdminTab.css'
 
-export default function AdminTab({ queue = {}, branding, spotify }) {
+export default function AdminTab({ queue = {}, branding, spotify, onNewParty }) {
   const {
     stats = null,
     status: queueStatus = 'idle',
@@ -84,6 +84,16 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
       setPlaylistError(null)
     } catch (err) {
       setPlaylistError(err.message)
+    }
+  }
+
+  function handleNewParty() {
+    if (
+      window.confirm(
+        "Démarrer une nouvelle partie ? Les scores de la partie, les équipes et l'historique des morceaux joués seront effacés.",
+      )
+    ) {
+      onNewParty()
     }
   }
 
@@ -218,6 +228,16 @@ export default function AdminTab({ queue = {}, branding, spotify }) {
         >
           {queueStatus === 'loading' ? 'Chargement…' : 'Recharger les playlists'}
         </button>
+        {onNewParty && (
+          <button
+            type="button"
+            className="cbt-admin-tab__btn-new-party"
+            onClick={handleNewParty}
+            disabled={queueStatus === 'loading'}
+          >
+            Nouvelle partie
+          </button>
+        )}
       </div>
       {queueStatus === 'error' && queueError && <p className="cbt-admin-tab__error">{queueError}</p>}
       {queueWarning && <p className="cbt-admin-tab__warning">{queueWarning}</p>}

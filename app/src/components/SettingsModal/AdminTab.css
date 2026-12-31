@@ -203,6 +203,7 @@
 
 .cbt-admin-tab__footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 28px;
   margin-top: 4px;
@@ -212,6 +213,10 @@
 
 .cbt-admin-tab__btn-reload {
   margin-left: auto;
+}
+
+.cbt-admin-tab__btn-reload,
+.cbt-admin-tab__btn-new-party {
   border: 2px solid oklch(0.4 0.02 240);
   background: transparent;
   color: var(--color-text);
@@ -224,11 +229,13 @@
   white-space: nowrap;
 }
 
-.cbt-admin-tab__btn-reload:hover:not(:disabled) {
+.cbt-admin-tab__btn-reload:hover:not(:disabled),
+.cbt-admin-tab__btn-new-party:hover:not(:disabled) {
   background: oklch(0.3 0.02 240);
 }
 
-.cbt-admin-tab__btn-reload:disabled {
+.cbt-admin-tab__btn-reload:disabled,
+.cbt-admin-tab__btn-new-party:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

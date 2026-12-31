@@ -8,7 +8,7 @@ const TABS = [
   { id: 'admin', label: 'Admin' },
 ]
 
-export default function SettingsModal({ onClose, queue, settings, branding, spotify }) {
+export default function SettingsModal({ onClose, queue, settings, branding, spotify, onNewParty }) {
   const [activeTab, setActiveTab] = useState('admin')
 
   return (
@@ -41,7 +41,7 @@ export default function SettingsModal({ onClose, queue, settings, branding, spot
 
         <div className="cbt-settings-content">
           {activeTab === 'admin' ? (
-            <AdminTab queue={queue} branding={branding} spotify={spotify} />
+            <AdminTab queue={queue} branding={branding} spotify={spotify} onNewParty={onNewParty} />
           ) : (
             <GameSettingsTab settings={settings} />
           )}

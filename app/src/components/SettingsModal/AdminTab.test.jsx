@@ -142,3 +142,19 @@ describe('AdminTab — broken playlists', () => {
     meta.mockRestore()
   })
 })
+
+describe('AdminTab — new party', () => {
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('when the confirmation returns %s, starts a new party %i time(s)', (answer, calls) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
+    const onNewParty = vi.fn()
+    render(<AdminTab branding={buildBranding()} onNewParty={onNewParty} />)
+
+    fireEvent.click(screen.getByText('Nouvelle partie'))
+
+    expect(onNewParty).toHaveBeenCalledTimes(calls)
+    confirm.mockRestore()
+  })
+})

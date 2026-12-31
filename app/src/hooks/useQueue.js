@@ -3,6 +3,7 @@ import { getPlaylists } from '../services/adminConfig.js'
 import { fetchTracksForPlaylists } from '../services/spotify.js'
 import {
   addStoredPlayedTrackUri,
+  clearQueueState,
   clearStoredPlayedTrackUris,
   getStoredCurrentIndex,
   getStoredPlayedTrackUris,
@@ -128,6 +129,17 @@ export function useQueue() {
     setPlayedCount(0)
   }, [])
 
+  // Nouvelle partie : historique et file vidés avant de recharger, pour ne pas garder une ancienne
+  // file avec un compteur faux si le chargement échoue.
+  const startNewParty = useCallback(() => {
+    clearPlayedTracks()
+    clearQueueState()
+    setQueue([])
+    setCurrentIndex(0)
+    setStats(null)
+    return loadQueue()
+  }, [clearPlayedTracks, loadQueue])
+
   return {
     queue,
     currentIndex,
@@ -142,5 +154,6 @@ export function useQueue() {
     loadQueue,
     advance,
     clearPlayedTracks,
+    startNewParty,
   }
 }
